@@ -45,8 +45,8 @@ A multilingual CMS and enterprise web portal designed for language schools and e
 
 ## 🛠 Technical Skills
 
-* **Languages**: Kotlin, TypeScript, JavaScript, Java (21), PHP, SQL, HTML/CSS.
-* **Backend & Frameworks**: NestJS, Fastify, Spring Boot 4, Laravel, Express, REST APIs, Clean Architecture.
+* **Languages**: Kotlin, TypeScript, JavaScript, Java, PHP, SQL, HTML/CSS.
+* **Backend & Frameworks**: NestJS, Fastify, Spring Boot 4, Laravel, Express, Ktor, REST APIs, Clean Architecture.
 * **Frontend & Multiplatform**: Vue.js 3, React 19, Next.js, Jetpack Compose, Compose Multiplatform (KMP), Tailwind CSS.
 * **Databases & Tooling**: PostgreSQL, MySQL/MariaDB, Redis, jOOQ, Flyway, Prisma, Drizzle ORM.
 * **DevOps & Cloud**: Docker, docker-compose, Cloudflare (Pages/Tunnel), Linux Administration, Git/GitHub.

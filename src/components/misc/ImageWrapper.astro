@@ -2,46 +2,103 @@
 import path from "node:path";
 
 interface Props {
-	id?: string;
-	src: string;
-	class?: string;
-	alt?: string;
-	position?: string;
-	basePath?: string;
+    id?: string;
+    src: string;
+    class?: string;
+    alt?: string;
+    position?: string;
+    basePath?: string;
+    /** Render with <img-auto-parallax>, using a precompiled depth map when available. */
+    parallax?: boolean;
+    /** Maximum parallax shift as a fraction of the image height. */
+    parallaxStrength?: string;
+    parallaxTrigger?: string;
+    parallaxTriggerTarget?: string;
+    parallaxIdle?: string;
+    /** Width of the optimized image handed to the web component. */
+    parallaxWidth?: number;
 }
 
-import { Image } from "astro:assets";
-import { url } from "../../utils/url-utils";
+import {getImage, Image} from "astro:assets";
+import {url} from "@utils/url-utils.ts";
 
-const { id, src, alt, position = "center", basePath = "/" } = Astro.props;
+const {
+    id,
+    src,
+    alt,
+    position = "center",
+    basePath = "/",
+    parallax = false,
+    parallaxStrength,
+    parallaxTrigger,
+    parallaxTriggerTarget,
+    parallaxIdle,
+    parallaxWidth = 1920,
+} = Astro.props;
 const className = Astro.props.class;
 
 const isLocal = !(
-	src.startsWith("/") ||
-	src.startsWith("http") ||
-	src.startsWith("https") ||
-	src.startsWith("data:")
+    src.startsWith("/") ||
+    src.startsWith("http") ||
+    src.startsWith("https") ||
+    src.startsWith("data:")
 );
 const isPublic = src.startsWith("/");
+
+const normalizedPath = isLocal
+    ? path.normalize(path.join("../../", basePath, src)).replace(/\\/g, "/")
+    : "";
 
 // TODO temporary workaround for images dynamic import
 // https://github.com/withastro/astro/issues/3373
 // biome-ignore lint/suspicious/noImplicitAnyLet: <check later>
 let img;
 if (isLocal) {
-	const files = import.meta.glob<ImageMetadata>("../../**", {
-		import: "default",
-	});
-	let normalizedPath = path
-		.normalize(path.join("../../", basePath, src))
-		.replace(/\\/g, "/");
-	const file = files[normalizedPath];
-	if (!file) {
-		console.error(
-			`\n[ERROR] Image file not found: ${normalizedPath.replace("../../", "src/")}`,
-		);
-	}
-	img = await file();
+    const files = import.meta.glob<ImageMetadata>("../../**", {
+        import: "default",
+    });
+    const file = files[normalizedPath];
+    if (!file) {
+        console.error(
+            `\n[ERROR] Image file not found: ${normalizedPath.replace("../../", "src/")}`,
+        );
+    }
+    img = await file();
+}
+
+const depthFiles = import.meta.glob<ImageMetadata>("../../**/*.depth.png", {
+    import: "default",
+});
+
+// Parallax needs a precompiled depth map so visitors never download the depth
+// model. Generate the maps with `pnpm depth-maps` after changing an image.
+let parallaxImage:
+    | { src: string; depthSrc: string; width?: number; height?: number }
+    | undefined;
+if (parallax && img) {
+    const depthPath = normalizedPath.replace(
+        /\.(png|jpe?g|webp|avif)$/i,
+        ".depth.png",
+    );
+    const depthFile = depthFiles[depthPath];
+    if (depthFile) {
+        const depthImage = await depthFile();
+        const optimized = await getImage({
+            src: img,
+            width: Math.min(parallaxWidth, img.width),
+            format: "webp",
+        });
+        parallaxImage = {
+            src: optimized.src,
+            depthSrc: depthImage.src,
+            width: optimized.attributes.width,
+            height: optimized.attributes.height,
+        };
+    } else {
+        console.error(
+            `\n[ERROR] Missing depth map for ${normalizedPath.replace("../../", "src/")}. Run "pnpm depth-maps" to generate it. Rendering a static image.`,
+        );
+    }
 }
 
 const imageClass = "w-full h-full object-cover";
@@ -49,6 +106,15 @@ const imageStyle = `object-position: ${position}`;
 ---
 <div id={id} class:list={[className, 'overflow-hidden relative']}>
     <div class="transition absolute inset-0 dark:bg-black/10 bg-opacity-50 pointer-events-none"></div>
-    {isLocal && img && <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle}/>}
-    {!isLocal && <img src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle}/>}
+    {parallaxImage &&
+            <img-auto-parallax src={parallaxImage.src} src-depth={parallaxImage.depthSrc}
+                               alt={alt || ""} width={parallaxImage.width} height={parallaxImage.height}
+                               strength={parallaxStrength} trigger={parallaxTrigger}
+                               trigger-target={parallaxTriggerTarget} idle={parallaxIdle}
+                               class:list={[imageClass, "block"]} style={imageStyle}>
+            </img-auto-parallax>}
+    {!parallaxImage && isLocal && img &&
+            <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle}/>}
+    {!parallaxImage && !isLocal &&
+            <img src={isPublic ? url(src) : src} alt={alt || ""} class={imageClass} style={imageStyle}/>}
 </div>

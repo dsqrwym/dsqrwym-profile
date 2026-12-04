@@ -154,6 +154,10 @@ export default defineConfig({
 		],
 	},
 	vite: {
+		optimizeDeps: {
+			// Keep the bundled depth models and ONNX wasm resolvable during dev
+			exclude: ["img-auto-parallax", "onnxruntime-web"],
+		},
 		build: {
 			rollupOptions: {
 				onwarn(warning, warn) {

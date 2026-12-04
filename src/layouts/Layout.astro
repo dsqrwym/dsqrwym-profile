@@ -565,3 +565,16 @@ if (window.swup) {
 	document.addEventListener("swup:enable", setup)
 }
 </script>
+
+<script>
+// Self-hosted build of <img-auto-parallax>: the depth models and ONNX wasm
+// are bundled by Vite, no CDN involved. Images using a precompiled `src-depth`
+// map skip the model download entirely.
+import { configure, defineImgAutoParallax } from "img-auto-parallax";
+
+configure({
+	cacheModel: "cache-api",
+	cacheDepthMap: "indexeddb",
+});
+defineImgAutoParallax();
+</script>
