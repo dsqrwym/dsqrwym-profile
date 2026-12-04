@@ -567,9 +567,10 @@ if (window.swup) {
 </script>
 
 <script>
-// Self-hosted build of <img-auto-parallax>: the depth models and ONNX wasm
-// are bundled by Vite, no CDN involved. Images using a precompiled `src-depth`
-// map skip the model download entirely.
+// Self-hosted build of <img-auto-parallax>. Live depth estimation (ONNX Runtime
+// and its models) is aliased to a stub in astro.config.mjs to stay under the
+// Cloudflare Pages 25 MiB per-file limit, so every parallax image relies on a
+// precompiled `src-depth` map (`pnpm build` generates it via `pnpm depth-maps`).
 import { configure, defineImgAutoParallax } from "img-auto-parallax";
 
 configure({

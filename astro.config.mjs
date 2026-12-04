@@ -23,6 +23,30 @@ import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
 import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
+import { fileURLToPath } from "node:url";
+
+// The site ships precompiled depth maps (`pnpm depth-maps`), so visitors never
+// run live depth estimation. Stub the ONNX runtime instead of bundling its
+// 27 MiB wasm binary, which exceeds the 25 MiB per-file limit on Cloudflare Pages.
+const onnxRuntimeStub = fileURLToPath(
+	new URL("./src/utils/onnxruntime-web-stub.ts", import.meta.url),
+);
+
+// Belt and braces: drop any ONNX models or wasm assets that still reach the
+// bundle (e.g. after an img-auto-parallax upgrade).
+function dropDepthEstimationAssets() {
+	return {
+		name: "drop-depth-estimation-assets",
+		apply: "build",
+		generateBundle(_, bundle) {
+			for (const [fileName, item] of Object.entries(bundle)) {
+				if (item.type === "asset" && /\.(onnx|wasm)$/.test(fileName)) {
+					delete bundle[fileName];
+				}
+			}
+		},
+	};
+}
 
 // https://astro.build/config
 export default defineConfig({
@@ -154,9 +178,19 @@ export default defineConfig({
 		],
 	},
 	vite: {
+		resolve: {
+			alias: [
+				{
+					find: /^onnxruntime-web\/webgpu$/,
+					replacement: onnxRuntimeStub,
+				},
+				{ find: /^onnxruntime-web$/, replacement: onnxRuntimeStub },
+			],
+		},
+		plugins: [dropDepthEstimationAssets()],
 		optimizeDeps: {
-			// Keep the bundled depth models and ONNX wasm resolvable during dev
-			exclude: ["img-auto-parallax", "onnxruntime-web"],
+			// Keep img-auto-parallax resolvable during dev
+			exclude: ["img-auto-parallax"],
 		},
 		build: {
 			rollupOptions: {
