@@ -55,7 +55,7 @@ A multilingual CMS and enterprise web portal designed for language schools and e
 
 ## 🎓 Education
 
-* **B.S. in Computer Engineering (Grado en Ingeniería Informática)**  
-  *Universitat Oberta de Catalunya (UOC)* · 100% Online & Asynchronous
+- **B.S. in Computer Engineering** *(Grado en Ingeniería Informática)* · *Expected 2030*  
+  *Universitat Oberta de Catalunya (UOC)* · 2026 – Present (100% Online & Asynchronous)
 * **Higher Technical Degree in Multiplatform Application Development (DAM)**  
   *Matrícula de Honor (10/10) in Mobile App Development*
